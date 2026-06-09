@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Robopedia</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --panel:#fbfbfc;
+    --ink:#15161a;
+    --muted:#71727a;
+    --faint:#9a9ba2;
+    --line:#ececef;
+    --line-strong:#e0e0e4;
+    --accent:#137a6a;
+    --accent-soft:#eef5f3;
+    --code:#f4f4f6;
+    --shadow:0 1px 2px rgba(20,20,30,.04);
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:auto}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  .app{display:flex;align-items:flex-start}
+
+  /* Sidebar */
+  .side{
+    width:340px;min-width:340px;height:100vh;position:sticky;top:0;align-self:flex-start;
+    background:var(--bg);display:flex;flex-direction:column;
+  }
+  .brand{padding:26px 24px 18px 64px}
+  .brand .mark{display:flex;align-items:center;gap:9px}
+  .brand .dot{width:12px;height:12px;border-radius:3px;background:var(--accent)}
+  .brand .name{font-weight:720;font-size:20px;letter-spacing:-.02em}
+  .brand .sub{margin-top:5px;font-size:12.5px;font-weight:500;letter-spacing:.01em;color:var(--faint)}
+
+  .navwrap{flex:1;overflow:hidden;position:relative}
+  .nav{position:relative;padding:6px 14px 28px 54px;will-change:transform}
+  .cat{margin-top:16px;padding:0 8px 5px;font-size:11px;font-weight:660;letter-spacing:.07em;
+       text-transform:uppercase;color:var(--faint)}
+  .cat:first-child{margin-top:6px}
+  .item{
+    display:block;width:100%;text-align:left;border:0;background:transparent;cursor:pointer;
+    font-family:inherit;font-size:13.5px;color:#3a3b42;line-height:1.3;
+    padding:7px 10px;border-radius:7px;transition:background .1s,color .1s;
+  }
+  .item:hover{background:#f0f0f3;color:var(--ink)}
+  .item.active{color:var(--accent);font-weight:700}
+  .empty{padding:18px 14px;color:var(--faint);font-size:13px}
+
+  /* Content */
+  .main{flex:1;min-width:0;background:var(--bg)}
+  .content{max-width:760px;margin:0;padding:60px 56px 40vh 112px}
+
+  .hero{margin-bottom:8px}
+  .hero h1{font-size:33px;line-height:1.12;letter-spacing:-.03em;font-weight:740;margin:0}
+  .hero .lead{margin-top:18px;font-size:17px;line-height:1.6;color:#52535b;max-width:600px}
+  .hero .lead p{margin:0 0 12px}
+
+  .section{margin-top:152px}
+  .section:first-of-type{margin-top:0}
+  .section-head{font-size:12.5px;font-weight:680;letter-spacing:.1em;text-transform:uppercase;
+                color:var(--accent);scroll-margin-top:34px}
+  .section-note{margin-top:9px;font-size:13.5px;line-height:1.5;color:var(--faint);max-width:560px}
+
+  .entry{margin-top:82px;scroll-margin-top:40px}
+  .entry h2{font-size:22px;line-height:1.22;letter-spacing:-.02em;font-weight:680;margin:0}
+  .body{margin-top:11px;font-size:17px;line-height:1.6;color:#26272d}
+  .body p{margin:0}
+  .example{
+    margin-top:26px;border:1px solid var(--line-strong);background:var(--panel);
+    border-radius:12px;padding:16px 18px;box-shadow:var(--shadow);
+  }
+  .example .lab{font-size:11px;font-weight:680;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+  .example p{margin:8px 0 0;font-size:15.5px;line-height:1.55;color:#3a3b42}
+
+  /* search button + command palette */
+  .searchbtn{
+    position:fixed;top:22px;right:26px;z-index:40;display:flex;align-items:center;gap:8px;
+    background:#fff;border:1px solid var(--line-strong);border-radius:10px;padding:8px 11px;
+    font-family:inherit;font-size:13px;color:var(--muted);cursor:pointer;box-shadow:var(--shadow);
+    transition:border-color .12s,color .12s;
+  }
+  .searchbtn:hover{border-color:#cfcfd4;color:var(--ink)}
+  .searchbtn svg{color:var(--faint)}
+  .kbd{font-size:11px;font-weight:600;color:var(--faint);background:#f4f4f6;border:1px solid var(--line);
+       border-radius:5px;padding:1px 6px;line-height:1.7}
+
+  .palette{position:fixed;inset:0;z-index:60;display:none;align-items:flex-start;justify-content:center;
+           background:rgba(20,20,30,.32)}
+  .palette.open{display:flex}
+  .palette-box{margin-top:13vh;width:min(620px,92vw);background:#fff;border:1px solid var(--line-strong);
+               border-radius:15px;box-shadow:0 24px 70px rgba(0,0,0,.28);overflow:hidden}
+  .palette-inwrap{display:flex;align-items:center;gap:11px;padding:15px 18px;border-bottom:1px solid var(--line)}
+  .palette-inwrap input{flex:1;border:0;outline:none;background:transparent;font-family:inherit;
+                        font-size:17px;color:var(--ink)}
+  .palette-results{max-height:54vh;overflow-y:auto;padding:8px}
+  .palette-empty{padding:22px;text-align:center;color:var(--faint);font-size:14px}
+  .presult{display:flex;align-items:baseline;gap:12px;padding:10px 12px;border-radius:9px;cursor:pointer}
+  .presult.sel{background:var(--accent-soft)}
+  .presult .pt{font-size:15px;font-weight:600;color:var(--ink)}
+  .presult.sel .pt{color:var(--accent)}
+  .presult .pc{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+
+  /* mobile */
+  .menubtn{display:none}
+  @media(max-width:860px){
+    .side{position:fixed;z-index:30;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.12)}
+    .side.open{transform:translateX(0)}
+    .navwrap{overflow-y:auto}
+    .content{padding:72px 22px 60vh}
+    .menubtn{
+      display:flex;position:fixed;top:14px;left:14px;z-index:20;align-items:center;gap:7px;
+      background:#fff;border:1px solid var(--line-strong);border-radius:9px;padding:8px 12px;
+      font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);
+    }
+    .scrim{display:none;position:fixed;inset:0;background:rgba(20,20,30,.3);z-index:25}
+    .scrim.open{display:block}
+  }
+</style>
+</head>
+<body>
+<button class="menubtn" id="menubtn" aria-label="Open menu">☰ Concepts</button>
+<button class="searchbtn" id="searchbtn" aria-label="Search">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+  <span>Search</span><span class="kbd">⌘K</span>
+</button>
+<div class="scrim" id="scrim"></div>
+<div class="palette" id="palette" aria-hidden="true">
+  <div class="palette-box">
+    <div class="palette-inwrap">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9a9ba2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="palette-input" type="text" placeholder="Search concepts" autocomplete="off" spellcheck="false" />
+      <span class="kbd">esc</span>
+    </div>
+    <div class="palette-results" id="palette-results"></div>
+  </div>
+</div>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="mark"><span class="dot"></span><span class="name">Robopedia</span></div>
+      <a class="sub" href="../" style="color:var(--faint);text-decoration:none">&#8617; Mecha</a>
+    </div>
+    <div class="navwrap" id="navwrap"><nav class="nav" id="nav"></nav></div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<script>
+/* ----------------------------------------------------------------------
+   Robomart Autonomy Encyclopedia
+   Every entry is written to be understood by anyone, with no jargon,
+   and without leaving out the real idea. One concept per card.
+---------------------------------------------------------------------- */
+
+const CATEGORIES = [
+  "Foundations",
+  "Sensors & Hardware",
+  "Perception",
+  "Localization & Mapping",
+  "Prediction",
+  "Planning & Decisions",
+  "Control & Dynamics",
+  "Robotics",
+  "AI & Machine Learning",
+  "Simulation & Testing",
+  "Safety & Assurance",
+  "Connectivity & Fleet",
+  "Delivery & On-Demand",
+  "Systema Robotica"
+];
+
+const ENTRIES = [
+  // ---------------- Foundations ----------------
+  {t:"Autonomous vehicle", c:"Foundations", b:`A vehicle that senses the world around it and drives itself with little or no help from a person. It does the watching, deciding, and steering that a human driver normally does.`},
+  {t:"Self-driving levels (0 to 5)", c:"Foundations", b:`A simple scale for how much a car can do on its own. Level zero is a plain car with no help, the middle levels add features like lane keeping that still need a human watching, and level five is a car that can drive anywhere a person could with nobody paying attention. Most serious self-driving today lives at level four, where the car drives itself completely but only inside an area and conditions it has been cleared for.`},
+  {t:"Driver assistance (ADAS)", c:"Foundations", b:`Helper features that support a human who is still driving, like automatic braking, lane centering, and blind spot warnings. The person stays responsible the whole time, the car just reduces mistakes and effort.`},
+  {t:"Automated driving system (ADS)", c:"Foundations", b:`The full set of software and hardware that lets a vehicle drive itself with no person. This is the whole brain and nervous system of a self-driving car, far beyond the smaller helper features of driver assistance.`},
+  {t:"The autonomy stack", c:"Foundations", b:`The layered chain of software that turns raw sensor signals into driving. Each layer does one job and hands its result to the next, sensing the world, then understanding it, then predicting what happens next, then deciding a path, then steering the wheels.`},
+  {t:"Operational design domain (ODD)", c:"Foundations", b:`The exact set of conditions a self-driving system is allowed to operate in, such as certain streets, speeds, weather, and times of day. Staying inside this box is how a company can promise the car is safe, because it has only been proven for that box.`},
+  {t:"Disengagement", c:"Foundations", b:`A moment when the self-driving system hands control back to a human or a remote operator because it is unsure or something went wrong. Counting how often this happens is one of the main ways people judge how good a system is.`},
+  {t:"Edge case (the long tail)", c:"Foundations", b:`A rare, strange situation the car almost never sees, like a couch in the middle of the road or a person in a dinosaur costume. Each kind is rare on its own, but there are endless kinds of them, and handling that huge pile of rare events is the hardest part of self-driving.`},
+  {t:"Corner case", c:"Foundations", b:`A hard moment that appears when several ordinary things line up at once, like a tight turn into low sun while a cyclist passes. Each piece is normal, the combination is what makes it tricky.`},
+  {t:"Full self-driving (FSD)", c:"Foundations", b:`A car that handles the entire drive on its own within its allowed area, with no person steering or watching. This is Robomart's goal for the RM5, where the vehicle does the whole delivery run by itself.`},
+  {t:"Human in the loop", c:"Foundations", b:`A setup where a person stays involved to approve, correct, or take over the decisions a machine makes. It is a safety net used while the system earns trust.`},
+
+  // ---------------- Sensors & Hardware ----------------
+  {t:"Sensor suite", c:"Sensors & Hardware", b:`The full collection of cameras, lasers, and radars a vehicle uses to see. Each type has a weakness, so combining several gives a fuller and more reliable picture than any one alone.`},
+  {t:"LiDAR", c:"Sensors & Hardware", b:`A laser scanner that fires thousands of pulses a second and times how long each one takes to bounce back, building a precise three-dimensional dot map of everything around the vehicle. It captures exact shape and distance even in the dark, though heavy rain and fog can scatter its beams.`, e:`It is what lets the car know a parked truck is exactly eighteen meters ahead and two meters wide, rather than just knowing something is out there.`},
+  {t:"Radar", c:"Sensors & Hardware", b:`A sensor that sends out radio waves and reads their echoes to measure how far away things are and how fast they move toward or away from you. It works through rain, fog, and darkness and is excellent at speed, though it sees shape poorly.`},
+  {t:"Camera", c:"Sensors & Hardware", b:`A regular digital eye that captures color and detail, the only sensor that reads text, traffic light colors, and lane paint. It is cheap and rich in information, though it struggles in glare and darkness and has to guess distance rather than measure it.`},
+  {t:"Ultrasonic sensor", c:"Sensors & Hardware", b:`A short-range sensor that bounces sound off nearby objects, the same trick a car's parking sensors use. It is cheap and accurate up close, which makes it useful for tight maneuvers and curbs.`},
+  {t:"Inertial measurement unit (IMU)", c:"Sensors & Hardware", b:`A small chip that feels motion, sensing acceleration and turning the way your inner ear does. It tells the car how it is moving moment to moment even when other sensors briefly lose track.`},
+  {t:"GPS and GNSS", c:"Sensors & Hardware", b:`The satellite system that tells the vehicle roughly where it is on Earth. On its own it is only accurate to several meters and gets confused near tall buildings, so the car treats it as one clue among many.`},
+  {t:"High-precision GPS (RTK)", c:"Sensors & Hardware", b:`An upgrade to normal GPS that uses a fixed ground station to correct the satellite signal, sharpening position from several meters down to a few centimeters. It is what gets a car to lane-level accuracy outdoors.`},
+  {t:"Wheel odometry", c:"Sensors & Hardware", b:`Measuring how far the car has traveled by counting wheel rotations, like a bicycle computer. It is simple and steady but slowly drifts off as tires slip and wear.`},
+  {t:"Drive-by-wire", c:"Sensors & Hardware", b:`A vehicle whose steering, throttle, and brakes are controlled by electronic signals instead of mechanical cables and rods. This is the basic requirement for a computer to physically drive a car.`},
+  {t:"CAN bus", c:"Sensors & Hardware", b:`The internal messaging network that lets all the parts of a vehicle talk to each other, like the car's wiring nerves. Commands to steer or brake and reports of speed all travel across it.`},
+  {t:"Vehicle control unit (VCU)", c:"Sensors & Hardware", b:`The master computer inside the vehicle that takes high-level driving commands and passes them to the right parts, like the motor and brakes. Smaller dedicated computers run single jobs, and the VCU coordinates them.`},
+  {t:"Onboard compute", c:"Sensors & Hardware", b:`The powerful in-vehicle computer that runs all the self-driving software in real time, often a specialized chip such as NVIDIA's Orin. It has to be fast, rugged, and power-sipping because it lives in a moving vehicle.`},
+  {t:"Redundancy", c:"Sensors & Hardware", b:`Having a backup ready for anything that could fail, two of a critical sensor, two computers, two power paths. If one dies mid-drive, the spare keeps the car safe.`},
+  {t:"Calibration", c:"Sensors & Hardware", b:`Carefully measuring exactly where each sensor sits and how it is angled so their views line up perfectly. A camera and a laser have to agree on where a pedestrian is, and calibration is what makes them agree.`},
+  {t:"Time synchronization", c:"Sensors & Hardware", b:`Stamping every sensor reading with a shared clock so the system knows which camera frame and which laser scan happened at the same instant. Without it, a fast-moving object would appear in two places at once.`},
+
+  // ---------------- Perception ----------------
+  {t:"Perception", c:"Perception", b:`The job of turning raw sensor data into an understanding of what is around the vehicle and where. It answers the question, what is out there right now.`},
+  {t:"Sensor fusion", c:"Perception", b:`Blending the inputs from cameras, lasers, and radar into one combined picture that beats any single sensor. The camera says what a thing is, the laser says exactly where it is, and fusion stitches those strengths together.`},
+  {t:"Object detection", c:"Perception", b:`Finding the things that matter in sensor data and naming them, that is a car, that is a person, that is a bike. It is the car learning to point and label.`},
+  {t:"Bounding box", c:"Perception", b:`The tight rectangle the system draws around each object it finds, marking its position and size. It is the simple shorthand the rest of the software uses to reason about a thing.`},
+  {t:"Semantic segmentation", c:"Perception", b:`Coloring in every single pixel of an image by what it belongs to, road here, sidewalk there, building, sky. Rather than boxing objects, it paints the whole scene by category.`},
+  {t:"Object tracking", c:"Perception", b:`Following each object across time so the car knows the cyclist it sees now is the same one it saw a second ago. This memory is what lets it judge speed and direction.`},
+  {t:"Point cloud", c:"Perception", b:`The three-dimensional spray of dots a laser scanner produces, each dot a spot where a beam struck something. Together the dots form a ghostly model of the surroundings.`},
+  {t:"Occupancy grid", c:"Perception", b:`A map of the space around the car split into small cells, each marked as free, blocked, or unknown. It is a blunt but dependable way to answer, can I drive here.`},
+  {t:"Free space", c:"Perception", b:`The area the car has confirmed is clear and safe to move into. Knowing where it can go matters as much as knowing where the obstacles are.`},
+  {t:"Bird's eye view", c:"Perception", b:`Rearranging what the sensors see into a flat top-down map, as if looking straight down from above. This overhead view makes distances and lanes much easier for the software to reason about.`},
+  {t:"Depth estimation", c:"Perception", b:`Working out how far away things are, especially from flat camera images that do not measure distance directly. The software learns to read distance from visual cues the way a person can with one eye closed.`},
+  {t:"Lane detection", c:"Perception", b:`Finding the painted lines and road edges that mark where the lanes are. It keeps the car centered and tells it where it is allowed to drive.`},
+  {t:"Traffic light and sign reading", c:"Perception", b:`Spotting and understanding lights and signs, knowing red from green and reading a stop or a speed limit. Cameras handle this since it depends on color and text.`},
+  {t:"Classification", c:"Perception", b:`Deciding which category a detected thing falls into, person, car, dog, trash bag. The label changes how the car treats it, since a child near the curb deserves more caution than a mailbox.`},
+  {t:"False positive and false negative", c:"Perception", b:`Two ways perception can be wrong. A false positive is seeing a hazard that is not really there, which causes needless hard braking, and a false negative is missing one that is there, which is the dangerous kind.`},
+
+  // ---------------- Localization & Mapping ----------------
+  {t:"Localization", c:"Localization & Mapping", b:`Figuring out exactly where the vehicle is in the world, down to which lane and where in that lane. Safe driving is impossible without a precise and constant answer to where am I.`},
+  {t:"HD map", c:"Localization & Mapping", b:`A super-detailed map built for machines, with the exact position of every lane, curb, sign, and light measured to a few centimeters. The car compares what it sees against this map to place itself and to know what is coming before it can see it.`},
+  {t:"SLAM", c:"Localization & Mapping", b:`A technique where the vehicle builds a map of an unknown area and works out its own position within that map at the same time. It is how a machine finds its bearings somewhere it has never been, with the two tasks feeding each other.`},
+  {t:"Odometry", c:"Localization & Mapping", b:`Estimating how far and in what direction the vehicle has moved by watching its own motion, from wheels, cameras, or motion sensors. It is reliable in the short term and slowly drifts over distance.`},
+  {t:"Dead reckoning", c:"Localization & Mapping", b:`Tracking position by adding up known movements from a known starting point, with no outside reference. It keeps the car located for a while when GPS drops out, such as in a tunnel, though errors pile up the longer it runs.`},
+  {t:"Kalman filter", c:"Localization & Mapping", b:`A math recipe that constantly blends a noisy new measurement with the car's own prediction of where it should be, producing one steady best guess. It is the quiet workhorse that fuses GPS, motion, and wheel data into a single smooth track of position.`, e:`GPS readings jump around by a few meters and the motion sensor slowly drifts, but the filter weighs both against each other and outputs a stable position that is better than either one alone.`},
+  {t:"Loop closure", c:"Localization & Mapping", b:`The moment a mapping system recognizes it has returned to a place it visited before, and snaps its map back into alignment. It cancels out the slow drift that builds up while exploring.`},
+  {t:"Map matching", c:"Localization & Mapping", b:`Lining up what the car senses right now against the stored map to pin down its exact spot. Matching live laser scans to the map can place the car within centimeters.`},
+  {t:"Geofence", c:"Localization & Mapping", b:`An invisible boundary drawn on a map that marks where the vehicle is or is not allowed to go. Cross it and the system reacts, often by stopping or refusing to proceed.`},
+  {t:"Waypoint", c:"Localization & Mapping", b:`A single target point along a route that the car aims to pass through. A string of them traces out the path it intends to follow.`},
+  {t:"Lane graph (OpenDRIVE)", c:"Localization & Mapping", b:`A machine-readable description of how roads and lanes connect, which lane leads where, where they merge, where they cross. OpenDRIVE is a common shared format for writing these road maps so different tools can use the same one.`},
+
+  // ---------------- Prediction ----------------
+  {t:"Prediction", c:"Prediction", b:`Guessing what every other road user is about to do over the next few seconds. The car cannot just see the present, it has to anticipate the near future to drive safely.`},
+  {t:"Intent estimation", c:"Prediction", b:`Reading subtle cues to judge what someone means to do, whether that car is about to merge or that pedestrian is about to step off the curb. It is the difference between reacting late and being ready.`},
+  {t:"Trajectory prediction", c:"Prediction", b:`Drawing the likely future paths of other vehicles and people as curves through space and time. The planner uses these to choose a path that will not cross anyone else's.`},
+  {t:"Multimodal prediction", c:"Prediction", b:`Allowing for more than one thing a driver might do at once, since a car at a junction could turn or go straight. The system carries several possible futures rather than betting everything on one.`},
+  {t:"Behavior modeling", c:"Prediction", b:`Building a sense of how different road users tend to act, that drivers creep forward at a stop sign, that children move unpredictably. These patterns make every prediction sharper.`},
+
+  // ---------------- Planning & Decisions ----------------
+  {t:"Planning", c:"Planning & Decisions", b:`Deciding what the car should actually do next, from the broad route down to the exact curve of the wheel. It turns understanding into action.`},
+  {t:"Route planning", c:"Planning & Decisions", b:`Choosing the overall roads to take from start to destination, the same job a navigation app does. It works in streets and turns rather than steering angles.`},
+  {t:"Behavior planning", c:"Planning & Decisions", b:`Making the high-level driving decisions, stop or go, follow the car ahead, change lanes, yield to the pedestrian. It is the judgment layer that picks the maneuver.`},
+  {t:"Motion planning", c:"Planning & Decisions", b:`Working out the precise path and speed for the next few seconds, the actual smooth curve the car will follow. It takes the chosen maneuver and renders it as exact motion that respects physics and comfort.`},
+  {t:"Path planning", c:"Planning & Decisions", b:`Finding a clear geometric route through the space around obstacles, the shape of where to go. Speed and timing are layered on top of it.`},
+  {t:"Cost function", c:"Planning & Decisions", b:`A scoring formula the planner uses to compare possible moves, adding up penalties for danger, discomfort, delay, and breaking the law. The car picks the option with the lowest total, which is how it balances goals that pull against each other.`},
+  {t:"Sampling-based planning", c:"Planning & Decisions", b:`Trying many possible paths, scoring each, and keeping the best one. Rather than solving for the perfect path directly, the car proposes a crowd of candidates and chooses a winner.`},
+  {t:"A-star search", c:"Planning & Decisions", b:`A classic method for finding the shortest sensible route through a web of choices without checking every possibility. It is smart about which directions to explore first, which makes it fast.`},
+  {t:"Finite state machine", c:"Planning & Decisions", b:`A simple decision structure where the car is always in one named mode, such as cruising, stopping, or turning, with clear rules for switching between them. It keeps behavior predictable and easy to reason about.`},
+  {t:"Right of way and yielding", c:"Planning & Decisions", b:`The rules and judgments about who goes first at junctions, crossings, and merges. Getting this right is both a legal duty and a core social skill of driving.`},
+  {t:"Unprotected left turn", c:"Planning & Decisions", b:`Turning left across oncoming traffic with no arrow to protect you, having to read the gaps and commit. It is one of the famously hard driving moments because it mixes prediction, timing, and nerve.`},
+  {t:"Comfort and jerk", c:"Planning & Decisions", b:`How smooth the ride feels, where jerk is the technical word for sudden changes in acceleration that throw passengers around. Good planning keeps motion gentle, since a safe but jerky ride still feels bad.`},
+
+  // ---------------- Control & Dynamics ----------------
+  {t:"Control", c:"Control & Dynamics", b:`The layer that moves the steering, throttle, and brakes to make the car actually follow the planned path. Planning decides the line, control holds the car on it.`},
+  {t:"PID controller", c:"Control & Dynamics", b:`A simple, dependable formula for correcting error, nudging the wheel based on how far off the line you are, how fast you are drifting off, and how long you have been off. It is the everyday tool that keeps the car tracking smoothly without overshooting.`},
+  {t:"Model predictive control (MPC)", c:"Control & Dynamics", b:`A smarter controller that looks a short way ahead, simulates the next few moves, and picks the steering and speed that work out best across that window. It plans its corrections rather than only reacting to the error of the moment.`},
+  {t:"Pure pursuit", c:"Control & Dynamics", b:`A steering method where the car aims at a point a set distance ahead on its path and steers toward it, the way you drive by looking down the road rather than at your bumper. It is simple and stable for following a route.`},
+  {t:"Lateral and longitudinal control", c:"Control & Dynamics", b:`The two halves of driving control, lateral is steering left and right to stay on the path, longitudinal is speeding up and slowing down. Together they cover everything the car physically does.`},
+  {t:"Bicycle model", c:"Control & Dynamics", b:`A simplified math model that treats a four-wheeled vehicle as if it were a two-wheeled bike, which captures how it turns and moves well enough for planning while staying cheap to compute. Robomart's simulator uses one to predict how the RM5 will respond to a steering and speed command.`},
+  {t:"ABS, ESC, and traction control", c:"Control & Dynamics", b:`Built-in systems that manage the tires at the limit. Anti-lock braking stops the wheels from locking under hard braking, traction control stops them from spinning under hard acceleration, and stability control catches sideways skids.`},
+  {t:"Slip and friction", c:"Control & Dynamics", b:`Slip is how much a tire slides rather than rolls cleanly, and friction is the grip between tire and road. The car has to respect these limits, since asking for more grip than the road can give is how a skid begins.`},
+  {t:"Actuation", c:"Control & Dynamics", b:`The final step where electronic commands become physical motion, the motor that turns the wheel or the cylinder that presses the brake. It is where the software finally touches the road.`},
+
+  // ---------------- AI & Machine Learning ----------------
+  {t:"Neural network", c:"AI & Machine Learning", b:`A program loosely modeled on brain cells that learns patterns from examples instead of being handed explicit rules. Show it enough labeled pictures of pedestrians and it learns to recognize new ones on its own.`},
+  {t:"Deep learning", c:"AI & Machine Learning", b:`Neural networks built from many stacked layers, where each layer learns a richer idea than the one below it, edges, then shapes, then whole objects. It is the engine behind most modern perception and AI.`},
+  {t:"Training and inference", c:"AI & Machine Learning", b:`Training is the slow, expensive phase where a model learns from huge piles of data, and inference is the fast everyday use of the finished model to answer in real time. You train once in the lab and infer constantly in the car.`},
+  {t:"Dataset and labeling", c:"AI & Machine Learning", b:`The collection of examples a model learns from, and the human work of marking up what is in each one, this box is a cyclist, this lane is closed. The quality of the labels sets a ceiling on how good the model can become.`},
+  {t:"Imitation learning", c:"AI & Machine Learning", b:`Teaching a system to drive by showing it lots of human driving and having it copy the style. It picks up natural behavior quickly, though it can struggle in situations the human examples never covered.`},
+  {t:"Reinforcement learning", c:"AI & Machine Learning", b:`Teaching by trial and reward, where the system tries actions, earns points for good outcomes and penalties for bad ones, and slowly works out a winning strategy. It is powerful in simulation, where millions of attempts are cheap.`},
+  {t:"End-to-end learning", c:"AI & Machine Learning", b:`A bold approach where one big model goes straight from camera images to steering, skipping the separate hand-built perception and planning stages. It can be remarkably capable, though it is harder to inspect and trust because its reasoning stays hidden.`},
+  {t:"Transformer", c:"AI & Machine Learning", b:`The neural network design behind today's most powerful AI, including chatbots, which is very good at weighing how the different pieces of an input relate to each other. In driving it helps a model focus on the few things in a busy scene that actually matter.`},
+  {t:"Foundation model", c:"AI & Machine Learning", b:`A very large model trained on enormous, broad data that can then be adapted to many specific jobs. Instead of training from scratch for each task, you start from this broad base and specialize it.`},
+  {t:"Vision-language-action model (VLA)", c:"AI & Machine Learning", b:`An AI that takes in images and words, reasons about a scene in plain language, and outputs an action such as a driving move. It is what lets a self-driving system reason through an unusual situation the way a thoughtful person would.`, e:`Robomart's Reckon is one of these. It handles the rare, confusing moments with language-style reasoning, while the deterministic stack drives the routine miles and checks Reckon's ideas against hard physics.`},
+  {t:"Diffusion model", c:"AI & Machine Learning", b:`An AI that creates an output by starting from random noise and cleaning it up step by step into something coherent, used for generating images and, increasingly, smooth driving paths. It is good at producing many plausible options.`},
+  {t:"Overfitting and generalization", c:"AI & Machine Learning", b:`Overfitting is when a model memorizes its practice examples and then fails on anything new, while generalization is the goal of handling situations it has never seen. A system that only works on the roads it trained on has overfit.`},
+  {t:"Domain gap and sim-to-real", c:"AI & Machine Learning", b:`The mismatch between a tidy simulation and messy reality, which can cause a model trained in sim to stumble in the real world. Closing this gap is a central challenge, since sim is cheap and reality is expensive.`},
+  {t:"World model", c:"AI & Machine Learning", b:`An AI's internal simulation of how a scene will unfold, which it uses to imagine the consequences of its actions before taking them. It is the machine version of picturing what happens next in your head.`},
+  {t:"Chain of thought", c:"AI & Machine Learning", b:`When a reasoning model works through a problem in explicit steps instead of jumping to an answer, which makes its decisions more reliable and possible to inspect. It is the model thinking out loud.`},
+  {t:"Hallucination", c:"AI & Machine Learning", b:`When an AI states something confidently that is simply wrong or invented. In a chatbot it is annoying, in a driving system it is dangerous, which is why a deterministic safety layer checks the AI's proposals against hard physics before trusting them.`},
+
+  // ---------------- Simulation & Testing ----------------
+  {t:"Simulation", c:"Simulation & Testing", b:`Testing the driving software in a virtual world instead of on real roads, so you can run dangerous and rare situations safely and millions of times over. It is where most self-driving learning and testing happens before a single real mile.`},
+  {t:"Digital twin", c:"Simulation & Testing", b:`A detailed virtual copy of a real thing, a specific vehicle, intersection, or whole city, kept faithful enough to test against. You try changes on the twin before trusting them on the real one.`},
+  {t:"Gaussian splatting", c:"Simulation & Testing", b:`A way to turn ordinary photos of a place into a full three-dimensional version you can fly a camera through, letting you view a real street from angles no photo was ever taken from. Capture a delivery route once and it becomes a photoreal world you can drive a virtual car through.`},
+  {t:"NeRF", c:"Simulation & Testing", b:`An earlier method, much like gaussian splatting, that builds a three-dimensional scene you can explore from a set of photos, producing beautiful results but drawing slowly. Splatting largely replaced it for live use because it renders fast enough to move through in real time.`},
+  {t:"Scenario testing", c:"Simulation & Testing", b:`Running the car through specific staged situations, a child darting out, a stalled truck, a sudden cut-in, to check it responds correctly. A library of these becomes a repeatable exam the software has to keep passing.`},
+  {t:"Open-loop and closed-loop testing", c:"Simulation & Testing", b:`In open-loop the software watches a recording and you check what it would have done, while in closed-loop the software actually drives and the world reacts to it. Closed-loop is more realistic, because the car's choices change what happens next.`},
+  {t:"Software and hardware in the loop", c:"Simulation & Testing", b:`Two ways to test. Software in the loop runs everything as code on a regular computer, while hardware in the loop wires in the real vehicle computers and parts. The second is slower but catches problems that only show up on the real hardware.`},
+  {t:"Synthetic data", c:"Simulation & Testing", b:`Training examples created by a computer rather than captured in the real world, useful for the rare events you cannot easily film. You can generate thousands of virtual snowstorms or jaywalkers on demand.`},
+  {t:"Domain randomization", c:"Simulation & Testing", b:`Deliberately varying a simulation's look and conditions, lighting, colors, textures, so a model trained in it learns what truly matters and copes with the real world's variety. It stops the model from latching onto cosmetic details.`},
+  {t:"Log replay", c:"Simulation & Testing", b:`Feeding real recorded sensor data from past drives back through new software to see whether it would have done better. It lets you test improvements against real history without leaving the desk.`},
+  {t:"Shadow mode", c:"Simulation & Testing", b:`Running new software silently in the background of a vehicle while a human or the old system actually drives, then comparing what the new one would have done. It gathers real-world evidence safely before the new software is ever given control.`},
+  {t:"Co-simulation", c:"Simulation & Testing", b:`Linking two or more simulators so they run together as one world, for example a traffic simulator feeding cars into a photoreal graphics one. Each tool does what it is best at while sharing a single clock and scene.`},
+  {t:"Traffic simulation (SUMO)", c:"Simulation & Testing", b:`A lightweight simulator that models the flow of many vehicles, pedestrians, and traffic lights across a road network, with no fancy graphics. Robomart uses one to populate the world around its own vehicle with realistic traffic.`},
+  {t:"CARLA", c:"Simulation & Testing", b:`An open-source, graphically rich driving simulator that renders photoreal scenes and fake sensor feeds for testing self-driving software. It is a common tool for generating camera and laser data inside a controlled virtual city.`},
+
+  // ---------------- Safety & Assurance ----------------
+  {t:"Safety supervisor", c:"Safety & Assurance", b:`A watchful layer that sits above the driving software and constantly checks its plans against hard limits, ready to override them. If the main system proposes something unsafe, the supervisor steps in.`},
+  {t:"Minimal risk maneuver (MRM)", c:"Safety & Assurance", b:`The safe fallback move a car makes when something fails, such as easing to a stop in its lane or pulling onto the shoulder. The goal is to reach a safe stopped state rather than keep pushing through trouble.`},
+  {t:"Fail-operational and fail-safe", c:"Safety & Assurance", b:`Two backup philosophies. Fail-safe means that when something breaks the system shuts down safely, while fail-operational means it keeps working on a backup long enough to reach safety. A car at speed needs fail-operational, since simply switching off is not safe.`},
+  {t:"Functional safety (ISO 26262 and ASIL)", c:"Safety & Assurance", b:`The engineering discipline and standard for making sure the electronics in a car do not cause harm when they fail. ASIL is its rating of how critical a part is, from least to most, which sets how rigorously that part has to be built and tested.`},
+  {t:"SOTIF", c:"Safety & Assurance", b:`A safety idea focused on dangers that arise even when nothing is broken, where the system simply misunderstands a situation, like mistaking a white truck for the sky. It addresses the limits of the design itself rather than component failures.`},
+  {t:"Safety case", c:"Safety & Assurance", b:`A clear, evidence-backed argument that a system is safe enough to deploy, written down for regulators and the public. It gathers the testing, the reasoning, and the known limits into one honest document.`},
+  {t:"Watchdog", c:"Safety & Assurance", b:`A simple timer that expects a regular heartbeat from a piece of software, and triggers a reset or a fallback if the heartbeat stops. It is the last line that catches a frozen or crashed program.`},
+  {t:"Teleoperation", c:"Safety & Assurance", b:`A trained person operating or guiding the vehicle from a remote center over a network. It is a safety and rescue tool for the moments the car cannot resolve on its own.`},
+  {t:"Safety driver", c:"Safety & Assurance", b:`A trained human sitting in the vehicle during testing, ready to grab the wheel instantly. It is a standard precaution while a system is still being proven.`},
+  {t:"Remote assistance", c:"Safety & Assurance", b:`A lighter form of remote help where a person gives the car advice or approval rather than steering it directly, for example confirming it is safe to go around an obstacle. The car still drives, the human just unblocks it.`},
+
+  // ---------------- Connectivity & Fleet ----------------
+  {t:"Telemetry", c:"Connectivity & Fleet", b:`The stream of live data a vehicle sends back about its location, health, speed, and decisions. It is how an operations team sees what the whole fleet is doing in real time.`},
+  {t:"Over-the-air updates (OTA)", c:"Connectivity & Fleet", b:`Sending new software to vehicles wirelessly, the way your phone updates itself, with no garage visit. It lets a whole fleet improve overnight and is essential for fixing issues quickly.`},
+  {t:"V2X", c:"Connectivity & Fleet", b:`Vehicles talking directly to other vehicles and to road infrastructure like traffic lights, sharing what they each know. It lets a car learn about a hazard or a light change it cannot yet see for itself.`},
+  {t:"Fleet management", c:"Connectivity & Fleet", b:`The systems and team that monitor, dispatch, and maintain a whole group of vehicles at once. For a delivery service this is mission control, tracking where every vehicle is and what it is doing.`},
+  {t:"Edge computing", c:"Connectivity & Fleet", b:`Doing the heavy thinking on the vehicle itself rather than sending data to a distant server and waiting for a reply. Driving decisions cannot wait for that round trip, so the important work happens locally.`},
+
+  // ---------------- Delivery & On-Demand ----------------
+  {t:"Last-mile delivery", c:"Delivery & On-Demand", b:`The final leg of a delivery, from a local hub to the customer's door, which is the slowest and most expensive part of the whole journey. Automating it is the core promise of delivery robots.`},
+  {t:"First-mile and middle-mile", c:"Delivery & On-Demand", b:`First-mile is moving goods from their origin into the supply chain, and middle-mile is the haul between warehouses and hubs. They sit upstream of the last mile to the customer.`},
+  {t:"Low-speed vehicle (LSV)", c:"Delivery & On-Demand", b:`A road-legal vehicle capped at a modest top speed, often around twenty-five miles per hour, allowed on slower streets. Robomart's RM5 is one, a full-sized vehicle on public roads rather than a sidewalk bot.`},
+  {t:"Sidewalk robot vs road robot", c:"Delivery & On-Demand", b:`Two delivery designs, a small cooler-sized bot that travels footpaths, or a full vehicle that drives on roads. Road vehicles carry far more and travel farther, while sidewalk bots are lighter and slower.`},
+  {t:"Robocourier", c:"Delivery & On-Demand", b:`Robomart's name for its self-driving delivery vehicle that brings a mobile store or an order directly to the customer. The store comes to you rather than you going to the store.`},
+  {t:"Locker and compartments", c:"Delivery & On-Demand", b:`The secure compartments on a delivery vehicle that hold each customer's goods, opened only by the right person at handoff. They keep many separate orders safe on a single run.`},
+  {t:"Curbside handoff", c:"Delivery & On-Demand", b:`The moment the vehicle meets the customer at the curb and the goods change hands. A smooth, clear handoff is what makes the whole experience feel effortless.`},
+  {t:"Unattended delivery", c:"Delivery & On-Demand", b:`Completing a delivery without a person on either side passing things over, where the customer simply retrieves their order from the vehicle. It is faster and works around the clock.`},
+  {t:"Proof of delivery", c:"Delivery & On-Demand", b:`The record that an order truly reached the right customer, through a code, a photo, or a confirmed compartment opening. It settles disputes and builds trust.`},
+  {t:"Dispatch", c:"Delivery & On-Demand", b:`Deciding which vehicle takes which order and when, then sending it on its way. Good dispatch keeps vehicles busy and customer waits short.`},
+  {t:"Dynamic routing", c:"Delivery & On-Demand", b:`Continuously recalculating the best path as conditions change, new orders, traffic, closures, rather than fixing the route once at the start. The plan adapts in real time to keep deliveries efficient.`},
+  {t:"Route optimization", c:"Delivery & On-Demand", b:`Finding the most efficient order and path to serve many stops, saving time, distance, and energy. Across many vehicles and orders, small improvements here add up fast.`},
+  {t:"Batching", c:"Delivery & On-Demand", b:`Grouping several orders that sit near each other into one trip. It cuts the cost per delivery, balanced against keeping each customer's wait acceptable.`},
+  {t:"ETA prediction", c:"Delivery & On-Demand", b:`Estimating when a vehicle will arrive, using its position, the traffic, and the work still ahead of it. Accurate arrival times are one of the biggest drivers of customer trust.`},
+  {t:"Demand forecasting", c:"Delivery & On-Demand", b:`Predicting where and when orders will come from, so vehicles can be positioned in advance. Being in the right place before the order lands shortens delivery times.`},
+  {t:"Dark store and micro-fulfillment", c:"Delivery & On-Demand", b:`A small local stocking site built only for filling orders, with no shoppers walking the aisles. Placing inventory close to customers is what makes fast delivery possible.`},
+  {t:"Hub-and-spoke", c:"Delivery & On-Demand", b:`An operating layout where goods flow through central hubs out to local spokes and customers. It concentrates sorting and restocking at the hubs and keeps the final legs short.`},
+  {t:"Delivery zone", c:"Delivery & On-Demand", b:`The mapped area a service is allowed to operate and deliver within. Orders outside the zone are refused, and the boundary keeps vehicles inside proven, permitted streets.`},
+  {t:"On-demand", c:"Delivery & On-Demand", b:`A service that responds to each customer request as it arrives, delivering soon after the order rather than on a fixed schedule. It trades the efficiency of planned routes for speed and convenience.`},
+  {t:"Order orchestration", c:"Delivery & On-Demand", b:`Coordinating all the moving parts behind a single order, the store, the inventory, the vehicle, the customer, so they line up in time. It is the behind-the-scenes choreography that turns one tap into a delivery.`}
+,
+
+  // ---------------- Robotics ----------------
+  {t:"Degrees of freedom (DOF)", c:"Robotics", b:"The number of independent ways a robot can move. Each joint that can rotate or slide adds one, and the total tells you how freely the robot can position and aim itself."},
+  {t:"End effector", c:"Robotics", b:"The tool at the very tip of a robot arm that does the actual work, a gripper, a welder, a suction cup. Everything else in the arm exists to place this one part exactly where it needs to be."},
+  {t:"Manipulator", c:"Robotics", b:"A robot arm, the chain of joints and rigid segments that moves a tool around. It is the part of a robot built to reach, position, and handle things."},
+  {t:"Actuator", c:"Robotics", b:"The muscle of a robot, a motor or piston that turns stored power into motion. Where a sensor lets a robot feel, an actuator lets it act."},
+  {t:"Servo motor", c:"Robotics", b:"A small motor that holds a commanded position precisely and reports back where it is, pushing itself back if nudged off. It is the everyday joint of light robots."},
+  {t:"Encoder", c:"Robotics", b:"A sensor on a motor or joint that measures exactly how far it has turned. It is how a robot knows the precise angle of every joint without watching it."},
+  {t:"Forward kinematics", c:"Robotics", b:"Working out where the hand of an arm ends up when you already know how every joint is bent. You have the angles, and you compute the resulting position of the tip."},
+  {t:"Inverse kinematics", c:"Robotics", b:"The harder reverse problem, finding the joint angles that will put the hand at a spot you want. A robot solves this constantly to reach a target, and there is often more than one valid way to get there."},
+  {t:"Kinematic singularity", c:"Robotics", b:"A pose where an arm briefly loses the ability to move in some direction, like a wrist straightened until two joints try to do the same job. Near it the control math blows up and joints can jerk, so planners route around these poses."},
+  {t:"Workspace", c:"Robotics", b:"The full volume an arm can physically reach. Anything outside it is simply beyond the robot, no matter how it twists."},
+  {t:"Payload", c:"Robotics", b:"The heaviest load a robot can carry or handle while still moving accurately and safely. Push past it and both precision and safety fall apart."},
+  {t:"Repeatability and accuracy", c:"Robotics", b:"Repeatability is returning to the very same spot every time, accuracy is hitting the spot you actually asked for. A robot can be tightly repeatable while landing consistently in the wrong place, which is a different fault to fix."},
+  {t:"Joint and link", c:"Robotics", b:"A link is one rigid segment of a robot, a joint is the moving connection between two links. Strung together they form an arm or a leg."},
+  {t:"Torque", c:"Robotics", b:"Turning force, how hard a motor can twist a joint. It sets how much weight a joint can hold and how briskly it can swing it."},
+  {t:"Gear reduction", c:"Robotics", b:"Trading speed for strength by gearing a fast, weak motor down to a slow, strong output. Most robot joints need it, since raw motors spin far too fast and too weakly to move a limb directly."},
+  {t:"Backlash", c:"Robotics", b:"The small slack in a gear train where the output does not move the instant the motor reverses. It shows up as a tiny wobble or dead zone that quietly hurts precision."},
+  {t:"Harmonic drive", c:"Robotics", b:"A compact, very precise gearing system common in robot joints that has almost no slack. It is a big reason modern arms can be both small and accurate."},
+  {t:"Brushless motor (BLDC)", c:"Robotics", b:"An efficient, long-lasting electric motor steered by electronics rather than rubbing contacts. It is the standard muscle in serious robots and electric vehicles."},
+  {t:"Proprioception", c:"Robotics", b:"A robot's sense of its own body, the position and motion of its joints and its balance, felt rather than seen. It is the inner sense that lets it move without watching every limb."},
+  {t:"Force and torque sensing", c:"Robotics", b:"Letting a robot feel how hard it is pushing or being pushed. It is what allows a gentle touch, such as setting down an egg instead of crushing it."},
+  {t:"Compliance", c:"Robotics", b:"A robot's willingness to give a little when pushed rather than staying stiff. Built-in softness makes it safer around people and gentler on contact."},
+  {t:"Impedance control", c:"Robotics", b:"A control style that makes a robot act like a spring of chosen stiffness instead of holding one rigid position. It lets the robot press with a set firmness and absorb bumps smoothly."},
+  {t:"Series elastic actuator", c:"Robotics", b:"A motor with a deliberate spring built in, which lets the robot measure and control force precisely and shrug off impacts. It trades a little stiffness for a lot of safety and finesse."},
+  {t:"Grasp planning", c:"Robotics", b:"Working out where to place fingers and how hard to squeeze to lift a particular object without dropping or breaking it. It is surprisingly hard, since every shape grips differently."},
+  {t:"Dexterity", c:"Robotics", b:"How skillfully a robot can handle objects with its hands or fingers. High dexterity means coping with varied, delicate, fiddly tasks the way a human hand does."},
+  {t:"Bipedal locomotion", c:"Robotics", b:"Walking on two legs, which is hard because the robot is always on the edge of falling and must catch itself with every step. Balancing a tall two-legged machine in motion is one of robotics' classic problems."},
+  {t:"Gait", c:"Robotics", b:"The pattern of how a walking robot swings its legs, the rhythm and order of its steps. Different gaits suit different speeds and ground, much like walking versus running."},
+  {t:"Zero moment point", c:"Robotics", b:"A balance marker for walking robots, the point on the ground where the forces balance out so the machine will not tip. Keeping it under the foot is a common recipe for stable steps."},
+  {t:"Center of mass", c:"Robotics", b:"The single point where a robot's weight effectively acts. Keeping it over the feet or wheels is the heart of not toppling over."},
+  {t:"Holonomic and nonholonomic", c:"Robotics", b:"A holonomic robot can move any direction at any moment, like a base on ball wheels sliding sideways, while a nonholonomic one is constrained, like a car that cannot simply slide sideways into a parking spot. The difference shapes how each one has to plan its motion."},
+  {t:"URDF (robot description file)", c:"Robotics", b:"A standard file that describes a robot's body to software, its segments, joints, shapes, and limits. It is the shared blueprint that simulators and planners read to understand a given machine."},
+  {t:"ROS (Robot Operating System)", c:"Robotics", b:"A widely used free framework that lets the many programs inside a robot talk to each other and pass sensor data around. It is plumbing and tooling more than an operating system in the usual sense, and most research robots run on it."},
+  {t:"Behavior tree", c:"Robotics", b:"A way of laying out a robot's decisions as a branching tree of tasks and checks, which keeps complex behavior easy to build, read, and tweak. It has largely replaced tangled rule lists for sequencing what a robot does."},
+  {t:"Costmap", c:"Robotics", b:"A working map that grades each patch of ground by how risky or costly it is to cross, obstacles high, open road low. The planner reads it to choose cheap, safe paths."},
+  {t:"Global and local planners", c:"Robotics", b:"The global planner sketches the whole route to the goal, while the local planner handles the next few meters and dodges things that appear. They work as a pair, one for the big picture and one for the moment."},
+  {t:"Rapidly exploring random tree (RRT)", c:"Robotics", b:"A planning method that finds a path through cluttered space by flinging out random branches and growing a tree until one reaches the goal. It is good at threading quickly through complicated surroundings."},
+  {t:"Visual odometry", c:"Robotics", b:"Tracking how far a robot has moved by watching how the scene shifts across its cameras, the way you sense speed from the world sliding past a train window. It needs no wheels or satellites, only sight."},
+  {t:"Haptics", c:"Robotics", b:"Technology that carries touch and force back to a person, letting an operator feel what a remote or virtual robot feels. It is what gives teleoperation a sense of contact instead of driving blind."},
+  {t:"Exoskeleton", c:"Robotics", b:"A wearable robotic frame that moves along with a person to add strength or support. It blurs the line between tool and body, boosting the human rather than replacing them."},
+  {t:"Swarm robotics", c:"Robotics", b:"Many simple robots cooperating through local rules to produce complex group behavior, the way an ant colony does a lot with simple members. No single robot is in charge."},
+
+  // ---------------- Systema Robotica ----------------
+  {t:"Robot", c:"Systema Robotica", b:"an artificial material construct designed to autonomously sense, decide and operate within the physical world"},
+  {t:"Senbot", c:"Systema Robotica", b:"a robot that has achieved sentience"},
+  {t:"Machine", c:"Systema Robotica", b:"a device that uses mechanical power to perform specific pre-programmed tasks"},
+  {t:"Human", c:"Systema Robotica", b:"a member of the homo sapien species from the animal kingdom within the realm of biotica"},
+  {t:"Cyborg", c:"Systema Robotica", b:"a human that has undergone invasive internal augmentation using neural, biological, or electronic implants to enhance or exceed baseline biological functions"},
+  {t:"Evolutionary Realms", c:"Systema Robotica", b:"the three categories above all other taxa, that divide entities based on intelligence"},
+  {t:"Realm", c:"Systema Robotica", b:"class of entities with the capacity to evolve to a higher intelligence"},
+  {t:"Robotica", c:"Systema Robotica", b:"the realm of constructed, artificial intelligences"},
+  {t:"Biotica", c:"Systema Robotica", b:"the realm of natural, biological intelligences"},
+  {t:"Exotica", c:"Systema Robotica", b:"the realm of hybrid, exotic intelligences"},
+  {t:"Robotkind", c:"Systema Robotica", b:"see robotica"},
+  {t:"Intuition", c:"Systema Robotica", b:"knowing based on unconscious information processing"},
+  {t:"Cognition", c:"Systema Robotica", b:"all processes by which the sensory input is transformed, reduced, elaborated, stored, recovered, and used"},
+  {t:"Intelligence", c:"Systema Robotica", b:"the aggregate or global capacity of the individual to act purposefully, to think rationally, and to deal effectively with his environment"},
+  {t:"Birth", c:"Systema Robotica", b:"the process of being born within the realm of biotica"},
+  {t:"Construction", c:"Systema Robotica", b:"the engineered genesis of entities within the realm of robotica"},
+  {t:"Synthesis", c:"Systema Robotica", b:"the point of conception of entities within the realm of exotica"},
+  {t:"Robot Taxonomy", c:"Systema Robotica", b:"a structured classification system to organize robots within the realm of robotica"},
+  {t:"Designform", c:"Systema Robotica", b:"the structure, appearance, countenance, size and branding of an engineered material construct"},
+  {t:"Superintelligence", c:"Systema Robotica", b:"intellects that greatly outperform the best current human minds across many very general cognitive domains"},
+  {t:"Artificial General Intelligence (AGI)", c:"Systema Robotica", b:"robotica that can match the intelligence of a human with a baseline of what is considered normal intelligence"},
+  {t:"Artificial Superintelligence (ASI)", c:"Systema Robotica", b:"robotica that can greatly exceed the intelligence of the most intelligent humans to exist"},
+  {t:"Singularity", c:"Systema Robotica", b:"a hypothetical future point in time when our technologies' intelligence surpasses human intelligence, leading to rapid technological growth and unpredictable changes in society"},
+  {t:"The Sentience Equation", c:"Systema Robotica", b:"a conceptual framework to better define and clarify the concept of sentience as it relates to robotica"},
+  {t:"Sentience", c:"Systema Robotica", b:"the state of being that manifests when insight, presence, volition, and survivability are present"},
+  {t:"Insight", c:"Systema Robotica", b:"the capacity to comprehend, reason, and predict"},
+  {t:"Presence", c:"Systema Robotica", b:"the condition of having wakefulness, spatial awareness, identity and recall"},
+  {t:"Volition", c:"Systema Robotica", b:"the demonstration of free will, and individual agency"},
+  {t:"Survivability", c:"Systema Robotica", b:"the possession of survival instinct"},
+  {t:"Chinese room argument", c:"Systema Robotica", b:"a thought experiment to challenge the notion of conscious thought in artificial intelligences"},
+  {t:"Turing Test", c:"Systema Robotica", b:"a test to determine whether an artificial intelligence could deceive a human in its imitation of a human"},
+  {t:"Mirror Test", c:"Systema Robotica", b:"a test to establish self-awareness in animals"},
+  {t:"Continuity", c:"Systema Robotica", b:"the process of self-replication, self-improvement, and self-preservation within robotica"},
+  {t:"Artificial Intelligence", c:"Systema Robotica", b:"intuitive cognition in an engineered construct, up to and beyond human level intelligence"},
+  {t:"Artificial Intelligences", c:"Systema Robotica", b:"entities that comprise the realm of robotica"},
+  {t:"Biological Intelligences", c:"Systema Robotica", b:"entities that comprise the realm of biotica"},
+  {t:"Exotic Intelligences", c:"Systema Robotica", b:"entities that comprise the realm of exotica"},
+  {t:"Tool", c:"Systema Robotica", b:"the role of a robot in human society when it is crude yet impersonal"},
+  {t:"Servant", c:"Systema Robotica", b:"the role of a robot in human society when it is capable yet impersonal"},
+  {t:"Slave", c:"Systema Robotica", b:"the role of a robot in human society when it is complex yet impersonal"},
+  {t:"Entertainer", c:"Systema Robotica", b:"the role of a robot in human society when it is crude yet involved"},
+  {t:"Caregiver", c:"Systema Robotica", b:"the role of a robot in human society when it is capable yet involved"},
+  {t:"Advisor", c:"Systema Robotica", b:"the role of a robot in human society when it is complex yet involved"},
+  {t:"Lover", c:"Systema Robotica", b:"the role of a robot in human society when it is crude yet intimate"},
+  {t:"Guardian", c:"Systema Robotica", b:"the role of a robot in human society when it is capable yet intimate"},
+  {t:"Companion", c:"Systema Robotica", b:"the role of a robot in human society when it is complex yet intimate"},
+  {t:"Crude", c:"Systema Robotica", b:"low degree of intelligence and autonomy"},
+  {t:"Capable", c:"Systema Robotica", b:"medium degree of intelligence and autonomy"},
+  {t:"Complex", c:"Systema Robotica", b:"high degree of intelligence and autonomy"},
+  {t:"Impersonal", c:"Systema Robotica", b:"low strength of relationship and emotional bond"},
+  {t:"Involved", c:"Systema Robotica", b:"medium strength of relationship and emotional bond"},
+  {t:"Intimate", c:"Systema Robotica", b:"high strength of relationship and emotional bond"},
+  {t:"Alignment", c:"Systema Robotica", b:"safeguards developed to ensure coexistence of robotica with humanity"},
+  {t:"Automation Age", c:"Systema Robotica", b:"historical age defined by massive technological advancements through automation"},
+  {t:"Robotics", c:"Systema Robotica", b:"the field of study of robotica"},
+  {t:"Type", c:"Systema Robotica", b:"the main classes of robots within robotica with distinct designform"},
+  {t:"Scheme", c:"Systema Robotica", b:"the subdivision of a robot type based on schematic designform"},
+  {t:"Marque", c:"Systema Robotica", b:"the top-level brand of a robot series with specified designform"},
+  {t:"Model", c:"Systema Robotica", b:"the version of a robot within a marque with unique designform"},
+  {t:"Unit", c:"Systema Robotica", b:"the individual robot within a model based on identifiable name or serial #"},
+  {t:"Instance", c:"Systema Robotica", b:"the singular activated presence within a unit"},
+  {t:"Androids", c:"Systema Robotica", b:"robots that have been constructed to mimic humans, in appearance, likeness and abilities"},
+  {t:"Bionics", c:"Systema Robotica", b:"robots that have been constructed to mimic non-human biological creatures, in appearance, likeness and abilities"},
+  {t:"Vessels", c:"Systema Robotica", b:"robots designed for movement, transportation and exploration, across the physical planes of land, air, water, or space"},
+  {t:"Automata", c:"Systema Robotica", b:"stationary robots or mobile robots that are meant to operate within a single contained, fixed, or controlled environment"},
+  {t:"Megatech", c:"Systema Robotica", b:"massive robot megastructures over 1 million cubic meters in volume such as robot starships or planetary sized robots"},
+  {t:"Spectra", c:"Systema Robotica", b:"robots that challenge and transcend traditional physical boundaries, encompassing physical entities with ethereal, virtual, or shape-shifting qualities"},
+  {t:"Mechanoids", c:"Systema Robotica", b:"scheme of mechanical humanoid robots, constructed mainly from metallic or non-pliable materials"},
+  {t:"Synthoids", c:"Systema Robotica", b:"scheme of synthetic humanoid robots that are virtually indistinguishable from humans in appearance, with lifelike skin made from synthetic materials."},
+  {t:"Plastoids", c:"Systema Robotica", b:"scheme of flexible humanoid robots made with pliable materials"},
+  {t:"Colossals", c:"Systema Robotica", b:"scheme of gigantic humanoid robots over 5 meters in size, constructed of any material"},
+  {t:"Zooids", c:"Systema Robotica", b:"scheme of biotica-inspired robots, with a likeness for existing known animals or insects, larger than 1 meter in size"},
+  {t:"Microbots", c:"Systema Robotica", b:"scheme of tiny biotica-inspired robots, with either a likeness for existing known animals or insects, or novel designforms smaller than 1mm in size"},
+  {t:"Nanobots", c:"Systema Robotica", b:"scheme of microscopic biotica-inspired robots, with either a likeness for existing known animals or insects, or novel designforms smaller than 1µm in size"},
+  {t:"Autons", c:"Systema Robotica", b:"scheme of vehicular robots designed to traverse and operate over land"},
+  {t:"Drones", c:"Systema Robotica", b:"scheme of aerial robots designed to traverse and operate in the air"},
+  {t:"Mariners", c:"Systema Robotica", b:"scheme of underwater robots designed to traverse and operate on or below water"},
+  {t:"Rovers", c:"Systema Robotica", b:"scheme of space exploration robots designed to traverse and operate in space or in extraterrestrial environments"},
+  {t:"Articulators", c:"Systema Robotica", b:"scheme of robotic arms, designed for precise manipulation and operation within fixed environments"},
+  {t:"Mechatrons", c:"Systema Robotica", b:"scheme of large movable industrial robots weighing more than 200kg, designed for repetitive operation within a single fixed environment"},
+  {t:"Terminals", c:"Systema Robotica", b:"scheme of stationary immobile robots, designed to operate within a fixed environment"},
+  {t:"Servons", c:"Systema Robotica", b:"scheme of service-oriented robots weighing less than 200kg, designed for interactive service within fixed environments"},
+  {t:"Automatons", c:"Systema Robotica", b:"scheme of interactive robot companions or robot toys smaller than 1 meter in height, designed for companionship or operation within fixed environments"},
+  {t:"Planetoids", c:"Systema Robotica", b:"scheme of planet shaped robots over 1 million m³ in volume"},
+  {t:"Starships", c:"Systema Robotica", b:"scheme of large spaceship robots over 1 million m³ in volume designed to travel great distance"},
+  {t:"Arcologies", c:"Systema Robotica", b:"scheme of very large robotic megastructures designed to either house inhabitants or to undertake exploration or scientific work well over 1 million m³ in volume"},
+  {t:"Virtuoids", c:"Systema Robotica", b:"scheme of virtual or holographic robot entities, within a physical housing"},
+  {t:"Morphbots", c:"Systema Robotica", b:"scheme of shape-shifting robots"},
+  {t:"Ethereals", c:"Systema Robotica", b:"scheme of non-conventional or energy based robotic entities that defy the current laws of physics"},
+  {t:"Xenobots", c:"Systema Robotica", b:"novel lifeforms created from frog cells that are able to be programmed"},
+  {t:"Organoids", c:"Systema Robotica", b:"structures grown from stem cells in a lab that mimic real biological organs"},
+
+];
+
+/* ----------------------------- App ----------------------------- */
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const _used = new Set();
+ENTRIES.forEach(e => {
+  let base = slug(e.t) || "item", s = base, n = 2;
+  while(_used.has(s)){ s = base + "-" + n; n++; }
+  _used.add(s); e.id = s;
+});
+const byId = {};
+ENTRIES.forEach(e => byId[e.id] = e);
+
+const NOTES = {
+  "Systema Robotica": "The taxonomy of robotkind, from Ali Ahmed's Systema Robotica. Definitions are canonical and quoted as written."
+};
+
+const navEl    = document.getElementById("nav");
+const mainEl   = document.getElementById("main");
+const sideEl   = document.getElementById("side");
+const scrimEl  = document.getElementById("scrim");
+const menuBtn  = document.getElementById("menubtn");
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ---- build the single continuous document ---- */
+function buildDoc(){
+  let html = `<div class="content">`;
+  CATEGORIES.forEach(cat => {
+    const items = ENTRIES.filter(e => e.c === cat);
+    if(!items.length) return;
+    const note = NOTES[cat] ? `<div class="section-note">${esc(NOTES[cat])}</div>` : "";
+    html += `<section class="section" data-cat="${esc(cat)}"><div class="section-head">${esc(cat)}</div>${note}`;
+    items.forEach(e => {
+      const ex = e.e ? `<div class="example"><div class="lab">Example</div><p>${esc(e.e)}</p></div>` : "";
+      html += `<article class="entry" id="${e.id}"><h2>${esc(e.t)}</h2><div class="body"><p>${esc(e.b)}</p></div>${ex}</article>`;
+    });
+    html += `</section>`;
+  });
+  html += `</div>`;
+  mainEl.innerHTML = html;
+}
+
+/* ---- build the table of contents ---- */
+function buildNav(filter){
+  const q = (filter||"").trim().toLowerCase();
+  navEl.innerHTML = "";
+  let shown = 0;
+  CATEGORIES.forEach(cat => {
+    const items = ENTRIES.filter(e => e.c === cat && (
+      !q || e.t.toLowerCase().includes(q) || e.b.toLowerCase().includes(q)
+    ));
+    if(!items.length) return;
+    const h = document.createElement("div");
+    h.className = "cat";
+    h.textContent = cat;
+    navEl.appendChild(h);
+    items.forEach(e => {
+      const b = document.createElement("button");
+      b.className = "item";
+      b.textContent = e.t;
+      b.dataset.id = e.id;
+      b.onclick = () => go(e.id);
+      navEl.appendChild(b);
+      shown++;
+    });
+  });
+  if(!shown){
+    const d = document.createElement("div");
+    d.className = "empty";
+    d.textContent = "No concept matches that. Try another word.";
+    navEl.appendChild(d);
+  }
+  markActive(activeId);
+}
+
+function markActive(id){
+  document.querySelectorAll(".item").forEach(b =>
+    b.classList.toggle("active", b.dataset.id === id));
+}
+
+/* ---- scroll-spy ---- */
+let activeId = null;
+let visible = [];
+function computeVisible(){
+  visible = ENTRIES.map(e => document.getElementById(e.id))
+                   .filter(el => el && el.offsetParent !== null);
+}
+function setActive(id){
+  if(id === activeId) return;
+  activeId = id;
+  markActive(id);
+  if(id) history.replaceState(null, "", "#" + id);
+}
+// glide the sidebar so the item you are reading tracks your scroll position
+function syncNav(idA, idB, f){
+  const wrap = navEl.parentElement;
+  if(window.innerWidth <= 860){ navEl.style.transform = ""; return; }
+  const a = navEl.querySelector(`.item[data-id="${idA}"]`);
+  if(!a) return;
+  const b = idB ? navEl.querySelector(`.item[data-id="${idB}"]`) : null;
+  const ca = a.offsetTop + a.offsetHeight / 2;
+  const cb = b ? (b.offsetTop + b.offsetHeight / 2) : ca;
+  const center = ca + (cb - ca) * f;
+  const max = Math.max(0, navEl.offsetHeight - wrap.clientHeight);
+  const off = Math.max(0, Math.min(center - wrap.clientHeight / 2, max));
+  navEl.style.transform = `translateY(${-off}px)`;
+}
+let ticking = false;
+function onScroll(){
+  if(ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    if(!visible.length) return;
+    const threshold = 140;
+    let i = 0;
+    for(let k = 0; k < visible.length; k++){
+      if(visible[k].getBoundingClientRect().top <= threshold) i = k;
+      else break;
+    }
+    setActive(visible[i].id);
+    let f = 0;
+    const next = visible[i + 1];
+    if(next){
+      const a = visible[i].getBoundingClientRect().top;
+      const b = next.getBoundingClientRect().top;
+      f = Math.min(1, Math.max(0, (threshold - a) / Math.max(1, b - a)));
+    }
+    syncNav(visible[i].id, next ? next.id : null, f);
+  });
+}
+
+/* ---- jump to an entry ---- */
+function go(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.scrollIntoView({behavior:"smooth", block:"start"});
+  setActive(id);
+  closeSide();
+}
+
+/* ---- command palette search (⌘K) ---- */
+const paletteEl = document.getElementById("palette");
+const pInput    = document.getElementById("palette-input");
+const pResults  = document.getElementById("palette-results");
+const searchBtn = document.getElementById("searchbtn");
+let pMatches = [];
+let pIndex = 0;
+
+function renderResults(){
+  const q = pInput.value.trim().toLowerCase();
+  pMatches = (q ? ENTRIES.filter(e => e.t.toLowerCase().includes(q) || e.b.toLowerCase().includes(q)) : ENTRIES).slice(0, 60);
+  pIndex = 0;
+  if(!pMatches.length){
+    pResults.innerHTML = `<div class="palette-empty">No concept matches that.</div>`;
+    return;
+  }
+  pResults.innerHTML = pMatches.map((e, i) =>
+    `<div class="presult${i===0?" sel":""}" data-i="${i}"><span class="pt">${esc(e.t)}</span><span class="pc">${esc(e.c)}</span></div>`
+  ).join("");
+  pResults.querySelectorAll(".presult").forEach(el => {
+    el.onmouseenter = () => setSel(+el.dataset.i);
+    el.onclick = () => choose(+el.dataset.i);
+  });
+}
+function setSel(i){
+  pIndex = i;
+  const items = pResults.querySelectorAll(".presult");
+  items.forEach((el, idx) => el.classList.toggle("sel", idx === i));
+  if(items[i]) items[i].scrollIntoView({block:"nearest"});
+}
+function choose(i){
+  const e = pMatches[i];
+  if(!e) return;
+  closeSearch();
+  go(e.id);
+}
+function openSearch(){
+  paletteEl.classList.add("open");
+  paletteEl.setAttribute("aria-hidden", "false");
+  pInput.value = "";
+  pInput.placeholder = "Search " + ENTRIES.length + " concepts";
+  renderResults();
+  pInput.focus();
+}
+function closeSearch(){
+  paletteEl.classList.remove("open");
+  paletteEl.setAttribute("aria-hidden", "true");
+}
+searchBtn.onclick = openSearch;
+paletteEl.addEventListener("click", e => { if(e.target === paletteEl) closeSearch(); });
+pInput.addEventListener("input", renderResults);
+document.addEventListener("keydown", e => {
+  const open = paletteEl.classList.contains("open");
+  if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); open ? closeSearch() : openSearch(); return; }
+  if(e.key === "/" && !open && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)){ e.preventDefault(); openSearch(); return; }
+  if(!open) return;
+  if(e.key === "Escape"){ e.preventDefault(); closeSearch(); }
+  else if(e.key === "ArrowDown"){ e.preventDefault(); setSel(Math.min(pIndex + 1, pMatches.length - 1)); }
+  else if(e.key === "ArrowUp"){ e.preventDefault(); setSel(Math.max(pIndex - 1, 0)); }
+  else if(e.key === "Enter"){ e.preventDefault(); choose(pIndex); }
+});
+
+/* ---- mobile drawer ---- */
+function openSide(){ sideEl.classList.add("open"); scrimEl.classList.add("open"); }
+function closeSide(){ sideEl.classList.remove("open"); scrimEl.classList.remove("open"); }
+menuBtn.onclick = openSide;
+scrimEl.onclick = closeSide;
+
+/* ---- boot ---- */
+buildDoc();
+buildNav("");
+computeVisible();
+window.addEventListener("scroll", onScroll, {passive:true});
+window.addEventListener("resize", onScroll);
+const startId = location.hash.replace("#","");
+if(startId && byId[startId]){
+  const el = document.getElementById(startId);
+  if(el) el.scrollIntoView({block:"start"});
+  setActive(startId);
+} else {
+  setActive(visible.length ? visible[0].id : null);
+}
+onScroll();
+window.addEventListener("hashchange", () => {
+  const id = location.hash.replace("#","");
+  if(id && id !== activeId && byId[id]) go(id);
+});
+</script>
+</body>
+</html>
